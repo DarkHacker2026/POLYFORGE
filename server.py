@@ -22,12 +22,15 @@ from pydantic import BaseModel
 
 app = FastAPI(title="POLYFORGE API", version="1.0.0")
 
+_cors_env = os.environ.get("POLYFORGE_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
+_allowed_origins = [o.strip() for o in _cors_env.split(",") if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=_allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -320,6 +323,12 @@ def list_targets():
 @app.post("/api/compile", response_model=CompileResponse)
 def compile_cuda(req: CompileRequest):
     """Run the full POLYFORGE pipeline on raw CUDA source code."""
+    if len(req.cuda_code.encode("utf-8")) > 65536:
+        return CompileResponse(
+            stdout="",
+            stderr="Input CUDA source exceeds 64 KB limit.",
+            exit_code=1,
+        )
     tmp = tempfile.NamedTemporaryFile(
         mode="w", suffix=".cu", delete=False, encoding="utf-8"
     )
