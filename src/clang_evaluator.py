@@ -197,13 +197,15 @@ class ClangExprEvaluator:
             return 0
 
 
-def evaluate_clang_ast(expr_str: str, env: dict):
+def evaluate_clang_ast(expr_str: str, env: dict, param_types: dict[str, str] | None = None):
     _ensure_libclang()
+    param_types = param_types or {}
     decls = ""
     for k, v in env.items():
         if k == 'math': continue
         if isinstance(v, (list, bytearray)):
-            decls += f"float {k}[10000];\n"
+            ctype = param_types.get(k, "float").replace("*", "").strip() or "float"
+            decls += f"{ctype} {k}[10000];\n"
         elif isinstance(v, float):
             decls += f"float {k} = 0;\n"
         else:
