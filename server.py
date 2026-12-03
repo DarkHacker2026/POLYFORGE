@@ -327,27 +327,31 @@ def compile_cuda(req: CompileRequest):
         tmp.write(req.cuda_code)
         tmp.close()
 
-        # Build environment with target config
-        env = os.environ.copy()
-        env["POLYFORGE_TARGET"] = req.target
-        env["POLYFORGE_RAM_MB"] = str(req.ram_mb)
+        # Build environment with target config and isolated artifact dir
+        with tempfile.TemporaryDirectory() as req_art_dir:
+            env = os.environ.copy()
+            env["POLYFORGE_TARGET"] = req.target
+            env["POLYFORGE_RAM_MB"] = str(req.ram_mb)
+            env["POLYFORGE_ARTIFACT_DIR"] = req_art_dir
 
-        result = subprocess.run(
-            [sys.executable, str(ROOT / "vortex_compile.py"), tmp.name],
-            capture_output=True,
-            text=True,
-            timeout=300,
-            cwd=str(ROOT),
-            env=env,
-        )
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "vortex_compile.py"), tmp.name],
+                capture_output=True,
+                text=True,
+                timeout=300,
+                cwd=str(ROOT),
+                env=env,
+            )
 
-        art_dir = ROOT / "artifacts" / "llm_comprehension_test"
-        generated_cpp = ""
-        generated_ir = ""
-        if (art_dir / "main.cpp").exists():
-            generated_cpp = (art_dir / "main.cpp").read_text(encoding="utf-8")
-        if (art_dir / "kernel.ir.json").exists():
-            generated_ir = (art_dir / "kernel.ir.json").read_text(encoding="utf-8")
+            art_dir = pathlib.Path(req_art_dir)
+            if not (art_dir / "main.cpp").exists():
+                art_dir = ROOT / "artifacts" / "llm_comprehension_test"
+            generated_cpp = ""
+            generated_ir = ""
+            if (art_dir / "main.cpp").exists():
+                generated_cpp = (art_dir / "main.cpp").read_text(encoding="utf-8")
+            if (art_dir / "kernel.ir.json").exists():
+                generated_ir = (art_dir / "kernel.ir.json").read_text(encoding="utf-8")
 
         # ── Generate diagnosis from pipeline output ──
         diagnosis = _generate_diagnosis(result.stdout, result.stderr, result.returncode)
