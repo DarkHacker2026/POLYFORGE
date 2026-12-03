@@ -8,6 +8,19 @@ version = "0.1.0"
 description = "POLYFORGE — Universal parallel kernel compiler. Any CUDA kernel, any hardware, verified."
 readme = "README.md"
 requires-python = ">=3.10"
+dependencies = [
+    "fastapi==0.115.6",
+    "uvicorn==0.34.0",
+    "pydantic==2.10.3",
+    "python-dotenv==1.0.1",
+    "requests==2.32.3",
+    "fireworks-ai>=0.15.0",
+    "psutil>=5.9.0",
+    "pytest>=8.0.0",
+    "libclang>=14.0.0",
+    "clang>=14.0.0",
+    "numpy>=1.24.0",
+]
 license = {text = "MIT"}
 keywords = ["parallel", "oracle", "race-detection", "RISC-V", "GPU", "compiler"]
 authors = [{name = "Hackathon Project"}]
