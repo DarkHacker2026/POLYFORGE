@@ -4,14 +4,7 @@ from clang.cindex import Index, CursorKind
 import math
 
 
-def _LIBCLANG_CONFIGURED = False
-
-
-def _ensure_libclang() -> None:
-    global _LIBCLANG_CONFIGURED
-    if not _LIBCLANG_CONFIGURED:
-        _configure_libclang()
-        _LIBCLANG_CONFIGURED = True -> None:
+def _configure_libclang() -> None:
     candidates = []
     # 1. Environment variables
     env_file = os.environ.get("LIBCLANG_PATH")
