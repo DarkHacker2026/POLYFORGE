@@ -4,7 +4,14 @@ from clang.cindex import Index, CursorKind
 import math
 
 
-def _configure_libclang() -> None:
+def _LIBCLANG_CONFIGURED = False
+
+
+def _ensure_libclang() -> None:
+    global _LIBCLANG_CONFIGURED
+    if not _LIBCLANG_CONFIGURED:
+        _configure_libclang()
+        _LIBCLANG_CONFIGURED = True -> None:
     candidates = []
     # 1. Environment variables
     env_file = os.environ.get("LIBCLANG_PATH")
@@ -46,7 +53,14 @@ def _configure_libclang() -> None:
     )
 
 
-_configure_libclang()
+_LIBCLANG_CONFIGURED = False
+
+
+def _ensure_libclang() -> None:
+    global _LIBCLANG_CONFIGURED
+    if not _LIBCLANG_CONFIGURED:
+        _configure_libclang()
+        _LIBCLANG_CONFIGURED = True
 
 class ClangExprEvaluator:
     def __init__(self, env):
@@ -191,6 +205,7 @@ class ClangExprEvaluator:
 
 
 def evaluate_clang_ast(expr_str: str, env: dict):
+    _ensure_libclang()
     decls = ""
     for k, v in env.items():
         if k == 'math': continue

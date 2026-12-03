@@ -18,8 +18,8 @@ classifiers = [
 ]
 
 [project.scripts]
-polyforge = "oracle_standalone:main"
+polyforge = "src.oracle_standalone:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["oracle_standalone*"]
+include = ["src*"]

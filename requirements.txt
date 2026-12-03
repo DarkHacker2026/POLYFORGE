@@ -8,3 +8,4 @@ psutil>=5.9.0
 pytest>=8.0.0
 libclang>=14.0.0
 clang>=14.0.0
+numpy>=1.24.0
