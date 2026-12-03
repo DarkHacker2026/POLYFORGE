@@ -16,7 +16,7 @@ import sys
 import os
 import json
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -321,8 +321,11 @@ def list_targets():
 
 
 @app.post("/api/compile", response_model=CompileResponse)
-def compile_cuda(req: CompileRequest):
+def compile_cuda(req: CompileRequest, authorization: str | None = Header(default=None)):
     """Run the full POLYFORGE pipeline on raw CUDA source code."""
+    expected_key = os.environ.get("POLYFORGE_API_KEY")
+    if expected_key and authorization != f"Bearer {expected_key}":
+        raise HTTPException(status_code=401, detail="Invalid or missing API key.")
     if len(req.cuda_code.encode("utf-8")) > 65536:
         return CompileResponse(
             stdout="",
