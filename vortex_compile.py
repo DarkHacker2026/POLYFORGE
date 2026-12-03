@@ -47,12 +47,24 @@ def run_wsl_streaming(cmd: str, timeout: int = 120) -> subprocess.CompletedProce
     All output is printed to the terminal as it arrives AND captured for
     return so the caller can parse results.  This gives 100% visibility.
     """
-    print(f"         [CMD] wsl.exe -e bash -c \"{cmd}\"", flush=True)
+    in_wsl = False
+    try:
+        with open("/proc/version", "r", encoding="utf-8") as f:
+            in_wsl = "microsoft" in f.read().lower()
+    except OSError:
+        pass
+
+    if in_wsl:
+        exec_cmd = ["bash", "-c", cmd]
+        print(f"         [CMD] bash -c \"{cmd}\"", flush=True)
+    else:
+        exec_cmd = ["wsl.exe", "-e", "bash", "-c", cmd]
+        print(f"         [CMD] wsl.exe -e bash -c \"{cmd}\"", flush=True)
     stdout_lines = []
     stderr_lines = []
 
     proc = subprocess.Popen(
-        ["wsl.exe", "-e", "bash", "-c", cmd],
+        exec_cmd,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -299,7 +311,7 @@ def run_pipeline(cuda_file: str, kernel_filter: str | None = None, target: str =
 
     # Import the existing pipeline directly
     try:
-        from grow_compiler import FireworksProvider, load_dotenv
+        from grow_compiler import FireworksProvider, MockProvider, load_dotenv
         from cuda_parser import (
             CUDAKernel, CUDAParam,
             kernel_to_vortex_cpp, kernel_to_oracle_ir, describe_parse,
@@ -315,11 +327,15 @@ def run_pipeline(cuda_file: str, kernel_filter: str | None = None, target: str =
         return 1
 
     load_dotenv(_ROOT / ".env")
-    provider = FireworksProvider()
+    if os.environ.get("FIREWORKS_API_KEY"):
+        provider = FireworksProvider()
+    else:
+        print("         [INFO] FIREWORKS_API_KEY not set; using offline MockProvider + regex/AST fallback.", flush=True)
+        provider = MockProvider()
 
     # Print which model is being used for transparency
-    print(f"         Parser model: {provider.parser_model}", flush=True)
-    print(f"         Candidate model: {provider.candidate_model}", flush=True)
+    print(f"         Parser model: {getattr(provider, 'parser_model', 'offline-mock')}", flush=True)
+    print(f"         Candidate model: {getattr(provider, 'candidate_model', 'offline-mock')}", flush=True)
 
     # Reuse the exact PROMPT from test_llm_comprehension.py
     from test_llm_comprehension import PROMPT, run_wsl, running_in_wsl
@@ -833,7 +849,7 @@ def run_pipeline(cuda_file: str, kernel_filter: str | None = None, target: str =
         print("         --- Live simx output (streaming) ---", flush=True)
 
         r = run_wsl_streaming(
-            f"source ~/hackathon-project/.wsl_env && cd '{wsl_project_root}' && "
+            f"cd '{wsl_project_root}' && "
             f"timeout 120 make -C artifacts/{PROJ} run-simx",
             timeout=130
         )

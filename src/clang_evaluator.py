@@ -102,7 +102,12 @@ class ClangExprEvaluator:
             if op == '+': return left + right
             elif op == '-': return left - right
             elif op == '*': return left * right
-            elif op == '/': return left / right if right != 0 else 0
+            elif op == '/':
+                if right == 0:
+                    return 0
+                if isinstance(left, int) and isinstance(right, int):
+                    return int(left / right)  # C++ truncating integer division
+                return left / right
             elif op == '%': return left % right if right != 0 else 0
             elif op == '<': return left < right
             elif op == '>': return left > right
@@ -110,6 +115,13 @@ class ClangExprEvaluator:
             elif op == '>=': return left >= right
             elif op == '==': return left == right
             elif op == '!=': return left != right
+            elif op == '&&': return bool(left) and bool(right)
+            elif op == '||': return bool(left) or bool(right)
+            elif op == '&': return int(left) & int(right)
+            elif op == '|': return int(left) | int(right)
+            elif op == '^': return int(left) ^ int(right)
+            elif op == '<<': return int(left) << int(right)
+            elif op == '>>': return int(left) >> int(right)
             else:
                 raise ValueError(f"Unknown BinaryOp: {op}")
                 
