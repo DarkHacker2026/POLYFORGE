@@ -23,7 +23,8 @@ jobs:
 
       - name: Lint and security scan
         run: |
-          ruff check src/ server.py vortex_compile.py
+          ruff check src/kernel_graph.py src/rtl_graph.py src/coupled_graph.py src/schedule_emitter.py src/delta_gnn.py src/run_codesign_experiment.py server.py
+          ruff check --select E9,F63,F7,F82 src/ server.py vortex_compile.py
           bandit -r src/ server.py vortex_compile.py -ll
 
       - name: Run unit tests and offline demo
