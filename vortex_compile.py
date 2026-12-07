@@ -269,7 +269,9 @@ def filter_simx_debug(stdout: str) -> str:
 
 
 def check_wsl():
-    """Check WSL availability with transparent output."""
+    """Check WSL availability on Windows; no-op on Linux/macOS."""
+    if sys.platform != "win32":
+        return
     r = subprocess.run(["wsl.exe", "--status"], capture_output=True, text=True)
     if r.returncode != 0:
         print("ERROR: WSL2 is not available or not configured.", flush=True)
