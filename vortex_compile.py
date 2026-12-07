@@ -47,12 +47,13 @@ def run_wsl_streaming(cmd: str, timeout: int = 120) -> subprocess.CompletedProce
     All output is printed to the terminal as it arrives AND captured for
     return so the caller can parse results.  This gives 100% visibility.
     """
-    in_wsl = False
-    try:
-        with open("/proc/version", "r", encoding="utf-8") as f:
-            in_wsl = "microsoft" in f.read().lower()
-    except OSError:
-        pass
+    in_wsl = sys.platform != "win32"
+    if not in_wsl:
+        try:
+            with open("/proc/version", "r", encoding="utf-8") as f:
+                in_wsl = "microsoft" in f.read().lower()
+        except OSError:
+            pass
 
     if in_wsl:
         exec_cmd = ["bash", "-c", cmd]
