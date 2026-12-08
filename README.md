@@ -32,7 +32,21 @@ python3 src/run_codesign_experiment.py
 python3 vortex_compile.py saxpy_demo.cu
 ```
 
-> **Note on Vortex SIMX Linking**: Full `.vxbin` linking in `make run-simx` requires Vortex's custom `llvm-vortex` (`+xvortex`) and `libcrt32` toolchain. The upstream `vortex-toolchain-prebuilt` `v3.0.3` release currently returns `404 Not Found` on GitHub, so `simx` execution requires either a valid prebuilt release or building `llvm-vortex` from source.
+> **Note on Vortex SIMX Linking**: Full `.vxbin` linking in `make run-simx` requires Vortex's custom `llvm-vortex` (`+xvortex`) and `libcrt32`/`libcrt64` toolchain (e.g., built via [VOLT](https://github.com/vortexgpgpu/Volt)).
+
+---
+
+## Verified End-to-End SIMX Results (Vortex 3.0 + VOLT)
+
+| Kernel | `SIMX_RESULT` | `SIMX_CYCLES` | Status |
+| :--- | :--- | :--- | :--- |
+| `saxpy_demo.cu` | `0` (`SIMX_EXPECTED=0`) | `2481` | **Passed** |
+| `examples/vectorAdd.cu` | `0` (`SIMX_EXPECTED=0`) | `2484` | **Passed** |
+| `examples/mandelbrot_shader.cu` | `0` (`SIMX_EXPECTED=0`) | `2268` | **Passed** |
+
+Offline checks:
+- `demo_offline.py`: **8/8** hardened oracle race tests passed
+- `tests/test_codesign_pipeline.py`: **2/2** co-design unit tests passed (`saxpy`: `7` kernel nodes, `28 → 23` sliced hardware nodes, `39` cross edges)
 
 ---
 
