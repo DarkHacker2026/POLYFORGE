@@ -281,7 +281,24 @@ def check_wsl():
         sys.exit(1)
 
 
-def run_pipeline(cuda_file: str, kernel_filter: str | None = None, target: str = "vortex") -> int:
+def check_oracle_verifiability(cuda_source: str) -> dict:
+    """Return explicit verification status; never fail-open on unmodeled constructs."""
+    if "__shared__" in cuda_source:
+        return {
+            "status": "unverified",
+            "skipped": True,
+            "ok": False,
+            "reason": "Shared memory (__shared__) is not modeled by the scalar AST oracle.",
+        }
+    return {"status": "verifiable", "skipped": False, "ok": True, "reason": ""}
+
+
+def run_pipeline(
+    cuda_file: str,
+    kernel_filter: str | None = None,
+    target: str = "vortex",
+    strict: bool = False,
+) -> int:
     """
     Run the full pipeline on a .cu file by delegating to test_llm_comprehension.py.
     Returns exit code: 0 for SIMX_RESULT=0, 1 otherwise.
@@ -335,6 +352,13 @@ def run_pipeline(cuda_file: str, kernel_filter: str | None = None, target: str =
     else:
         print("         [INFO] FIREWORKS_API_KEY not set; using offline MockProvider + regex/AST fallback.", flush=True)
         provider = MockProvider()
+
+    verifiability = check_oracle_verifiability(cuda_code)
+    if verifiability["status"] == "unverified":
+        print(f"         [UNVERIFIED] {verifiability['reason']}", flush=True)
+        if strict:
+            print("[FAIL] --strict mode: refusing to pass unverified kernel.", flush=True)
+            return 1
 
     # Print which model is being used for transparency
     print(f"         Parser model: {getattr(provider, 'parser_model', 'offline-mock')}", flush=True)
@@ -958,10 +982,14 @@ def main():
         "--target", default=None,
         help="Hardware target: vortex (default), x86_64, arm_a72, arm_m0, riscv_generic",
     )
+    p.add_argument(
+        "--strict", action="store_true",
+        help="Exit non-zero if the oracle skips or cannot model the kernel (no fail-open).",
+    )
     args = p.parse_args()
     # Target from --target flag or POLYFORGE_TARGET env var
     target = args.target or os.environ.get("POLYFORGE_TARGET", "vortex")
-    sys.exit(run_pipeline(args.cuda_file, kernel_filter=args.kernel, target=target))
+    sys.exit(run_pipeline(args.cuda_file, kernel_filter=args.kernel, target=target, strict=args.strict))
 
 
 if __name__ == "__main__":

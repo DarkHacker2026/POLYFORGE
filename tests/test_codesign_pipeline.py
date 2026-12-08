@@ -50,6 +50,22 @@ class TestCoDesignPipeline(unittest.TestCase):
         self.assertIn("random_best_delta_log", res)
         self.assertIn("heuristic_best_delta_log", res)
 
+    def test_unmodeled_shared_kernel_is_unverified_not_pass(self):
+        import vortex_compile
+        shared_cu = """
+        __global__ void shared_reduce(float *out, const float *in) {
+            __shared__ float tile[64];
+            int tid = threadIdx.x;
+            tile[tid] = in[tid];
+            __syncthreads();
+            out[tid] = tile[tid];
+        }
+        """
+        status = vortex_compile.check_oracle_verifiability(shared_cu)
+        self.assertTrue(status["skipped"])
+        self.assertFalse(status["ok"])
+        self.assertEqual(status["status"], "unverified")
+
 
 if __name__ == "__main__":
     unittest.main()
